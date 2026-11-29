@@ -24,18 +24,23 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y python3-pip build-essential git python3-dev ffmpeg libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev zlib1g-dev zip unzip openjdk-17-jdk autoconf libtool pkg-config libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
 
-    - name: Fix SDK manager path and accept licenses
+    - name: Setup Android SDK & Build-Tools
       run: |
-        # 提前创建 Buildozer 需要的目录结构，并下好 SDK tools
         mkdir -p $HOME/.buildozer/android/platform/android-sdk
         cd $HOME/.buildozer/android/platform/android-sdk
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip
         unzip -q commandlinetools-linux-9477386_latest.zip
         
-        # 关键：把 cmdline-tools 强行改名为 tools，骗过 Buildozer
-        mv cmdline-tools tools
-        # 提前接受所有 SDK 协议，防止卡住
-        yes | tools/bin/sdkmanager --licenses
+        # 1. 满足 sdkmanager 的要求：把它移到指定目录
+        mkdir -p cmdline-tools/latest
+        mv cmdline-tools/bin cmdline-tools/lib cmdline-tools/NOTICE.txt cmdline-tools/source.properties cmdline-tools/latest/ 2>/dev/null || true
+        
+        # 2. 满足 Buildozer 的要求：建一个名为 tools 的软链接（快捷方式）
+        ln -s cmdline-tools/latest tools
+        
+        # 3. 接受许可并安装依赖
+        yes | cmdline-tools/latest/bin/sdkmanager --licenses || true
+        cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33" || true
 
     - name: Install Buildozer
       run: |
