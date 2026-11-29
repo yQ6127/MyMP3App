@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
     - name: Checkout code
@@ -22,7 +22,13 @@ jobs:
     - name: Install OS dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y python3-pip build-essential git python3-dev ffmpeg libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev zlib1g-dev zip unzip openjdk-17-jdk autoconf libtool pkg-config libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
+        sudo apt-get install -y \
+          python3-pip build-essential git python3-dev ffmpeg \
+          libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
+          libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev \
+          zlib1g-dev zip unzip openjdk-17-jdk autoconf libtool pkg-config \
+          libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev \
+          automake autopoint gettext libltdl7-dev
 
     - name: Setup Android SDK & Build-Tools
       run: |
@@ -31,16 +37,16 @@ jobs:
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip
         unzip -q commandlinetools-linux-9477386_latest.zip
         
-        # 1. 满足 sdkmanager 的要求：把它移到指定目录
         mkdir -p cmdline-tools/latest
         mv cmdline-tools/bin cmdline-tools/lib cmdline-tools/NOTICE.txt cmdline-tools/source.properties cmdline-tools/latest/ 2>/dev/null || true
-        
-        # 2. 满足 Buildozer 的要求：建一个名为 tools 的软链接（快捷方式）
         ln -s cmdline-tools/latest tools
         
-        # 3. 接受许可并安装依赖
         yes | cmdline-tools/latest/bin/sdkmanager --licenses || true
         cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33" || true
+
+    - name: Fix PATH priority
+      run: |
+        echo "PATH=/usr/bin:/usr/sbin:$PATH" >> $GITHUB_ENV
 
     - name: Install Buildozer
       run: |
@@ -49,6 +55,7 @@ jobs:
 
     - name: Build with Buildozer
       run: |
+        buildozer android clean
         buildozer -v android debug
 
     - name: Upload APK
