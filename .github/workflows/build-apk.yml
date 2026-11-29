@@ -19,6 +19,7 @@ jobs:
         with:
           command: buildozer android debug
           buildozer_version: stable
+          image: kivy/buildozer:stable  # 👈 加了这一行，解决刚才的报错
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
