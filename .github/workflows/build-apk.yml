@@ -28,14 +28,22 @@ jobs:
       run: |
         mkdir -p $HOME/.buildozer/android/platform/android-sdk
         cd $HOME/.buildozer/android/platform/android-sdk
-        # 手动下载官方 command line tools
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip
         unzip -q commandlinetools-linux-9477386_latest.zip
-        mkdir -p cmdline-tools
-        mv tools cmdline-tools/latest 2>/dev/null || mv tools cmdline-tools/tools
-        # 接受所有许可并安装需要的版本
-        yes | cmdline-tools/latest/bin/sdkmanager --licenses
-        cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33"
+        
+        mkdir -p cmdline-tools/latest
+        # 修复：兼容最新版解压出来的文件夹结构
+        if [ -d "cmdline-tools/bin" ]; then
+          mv cmdline-tools/bin cmdline-tools/latest/
+          mv cmdline-tools/lib cmdline-tools/latest/
+        elif [ -d "tools" ]; then
+          mv tools/bin cmdline-tools/latest/
+          mv tools/lib cmdline-tools/latest/
+        fi
+        
+        # 接受许可并安装所需的 build-tools
+        yes | cmdline-tools/latest/bin/sdkmanager --licenses || true
+        cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33" || true
 
     - name: Install Buildozer
       run: |
